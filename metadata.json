@@ -1,0 +1,6 @@
+{
+  "name": "Diciply Video tag generator",
+  "description": "Diciply Video tag generator helps YouTube creators turn video titles and natural descriptions into clean hashtags and YouTube Studio tags.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
