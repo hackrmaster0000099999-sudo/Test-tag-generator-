@@ -55,7 +55,8 @@ let cachedModel: { name: string; expiresAt: number } | null = null;
 function resolveApiKey(): string {
   const candidates = [process.env.GEMINI_API_KEY, process.env.CUSTOM_AI_API_KEY];
   for (const value of candidates) {
-    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (typeof value !== 'string') continue;
+    const trimmed = value.trim().replace(/^["']|["']$/g, '').trim();
     if (trimmed && trimmed !== 'MY_GEMINI_API_KEY') {
       return trimmed;
     }

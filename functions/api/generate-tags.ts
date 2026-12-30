@@ -40,7 +40,8 @@ let cachedModel: { name: string; expiresAt: number } | null = null;
 
 function resolveApiKey(env: Env): string {
   for (const raw of [env.GEMINI_API_KEY, env.CUSTOM_AI_API_KEY]) {
-    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim().replace(/^["']|["']$/g, '').trim();
     if (trimmed && trimmed !== 'MY_GEMINI_API_KEY') return trimmed;
   }
   return '';
@@ -304,6 +305,13 @@ function readInteractionText(data: Record<string, unknown>): string {
       if (joined.trim()) return joined;
     }
   }
+  const outputs = Array.isArray(data.outputs) ? data.outputs : [];
+  for (let i = outputs.length - 1; i >= 0; i -= 1) {
+    const item = outputs[i] as { type?: string; text?: string };
+    if (item?.type === 'text' && typeof item.text === 'string' && item.text.trim()) {
+      return item.text;
+    }
+  }
   return '';
 }
 
@@ -372,7 +380,24 @@ async function callModel(
     return { text: '', status: fallbackRes.status };
   }
 
+  if (interactionRes.status === 400) {
+    const errText = await interactionRes.text().catch(() => '');
+    if (/API_KEY_INVALID|API key not valid/i.test(errText)) {
+      return { text: '', status: 401 };
+    }
+  }
+
   return { text: '', status: interactionRes.status };
+}
+
+export function onRequestOptions(): Response {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      Allow: 'POST, OPTIONS',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
 }
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {
